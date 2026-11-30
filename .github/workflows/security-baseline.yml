@@ -149,10 +149,14 @@ jobs:
               try:
                   return json.load(open(os.path.join(tmp, name)))["results"]
               except (OSError, ValueError, KeyError):
-                  return []
+                  return None
+          found = load("all.json")
+          if found is None:
+              # The full scan didn't finish. No file at all reads as "unknown"; a partial one would look like
+              # a repo with no existing findings.
+              raise SystemExit(0)
           key = lambda r: (r["check_id"], r["path"], r["start"]["line"], r["start"]["col"])
-          added = {key(r) for r in load("new.json")}
-          found = load("all.json") or load("new.json")
+          added = {key(r) for r in load("new.json") or []}
           save("code", [{"tool": "semgrep", "rule": r["check_id"], "severity": "high", "file": r["path"],
                          "line": r["start"]["line"], "status": "added" if key(r) in added else "existing"} for r in found])
       # Private repos only: anyone signed in to GitHub can download a public repo's artifacts, and this file
