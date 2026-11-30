@@ -150,7 +150,7 @@ jobs:
                   return json.load(open(os.path.join(tmp, name)))["results"]
               except (OSError, ValueError, KeyError):
                   return []
-          key = lambda r: (r["check_id"], r["path"], r["start"]["line"])
+          key = lambda r: (r["check_id"], r["path"], r["start"]["line"], r["start"]["col"])
           added = {key(r) for r in load("new.json")}
           found = load("all.json") or load("new.json")
           save("code", [{"tool": "semgrep", "rule": r["check_id"], "severity": "high", "file": r["path"],
@@ -459,10 +459,13 @@ jobs:
                   return [line.rstrip("\n").split("\t") for line in open(os.path.join(tmp, name)) if line.strip()]
               except OSError:
                   return []
+          # The whole repo's workflow and action files (all.tsv), like the other checks; head.tsv covers only
+          # the files the pull request changed.
           added = {tuple(r[:4]) for r in rows("new.tsv")}
           save("workflows", [{"tool": "zizmor", "rule": r[0], "severity": "high", "file": r[1],
                               "line": int(r[4]) if len(r) > 4 and r[4].isdigit() else None,
-                              "status": "added" if tuple(r[:4]) in added else "existing"} for r in rows("head.tsv")])
+                              "status": "added" if tuple(r[:4]) in added else "existing"}
+                             for r in rows("all.tsv") or rows("head.tsv")])
       # Private repos only: anyone signed in to GitHub can download a public repo's artifacts, and this file
       # says where known issues are.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
