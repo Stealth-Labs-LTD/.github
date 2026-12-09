@@ -2,9 +2,9 @@
 # to the default branch by the `customer-project` org ruleset in Stealth-Labs-LTD. Stealth-Labs-HQ has no customer
 # tier, so nothing there runs it.
 #
-# One check for now, `project`: a customer repo names its project in the `project` property, as the Linear project's
-# slug, the end of the project's URL (my-project-0123456789ab), or as the project's codename if it isn't in Linear.
-# The org checks the format: lowercase words joined by hyphens. Repos of other tiers may set it too, and should.
+# One check for now, `project`: a customer repo names its project in the `project` property, as the project's
+# codename (my-project). The org checks the format: lowercase words joined by hyphens. Repos of other tiers may set
+# it too, and should.
 #
 # Unlike the security baseline, this fails on how the repo is set up, not on what a pull request adds. A customer repo
 # with no project fails every pull request until a repo admin sets it under Settings > Custom properties. That needs
@@ -54,9 +54,9 @@ jobs:
           {
             echo "### This customer repo doesn't name its project"
             echo
-            echo "A repo admin sets the repo's \`project\` custom property under **Settings > Custom properties**:"
-            echo "the Linear project's slug, as the project's URL ends (\`my-project-0123456789ab\`), or the"
-            echo "project's codename if it isn't in Linear. Then rerun this check. No commit is needed."
+            echo "A repo admin sets the repo's \`project\` custom property under **Settings > Custom properties**"
+            echo "to the project's codename, in lowercase words joined by hyphens (\`my-project\`). Then rerun"
+            echo "this check. No commit is needed."
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error title=No project property::This customer repo doesn't name its project. Set its project custom property under Settings > Custom properties, then rerun this check."
+          echo "::error title=No project property::This customer repo doesn't name its project. Set its project custom property to the project's codename under Settings > Custom properties, then rerun this check."
           exit 1

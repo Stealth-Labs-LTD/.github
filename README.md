@@ -48,7 +48,7 @@ It asks one question: **did this pull request make anything worse?** It fails on
 |-------|------------|
 | `project` | a customer repo has no `project` custom property |
 
-`project` names the repo's project. Use the Linear project's slug, as the end of the project's URL (`my-project-0123456789ab`). If the project isn't in Linear, use its codename instead. The org only accepts lowercase words joined by hyphens. It's optional on other tiers, but worth setting.
+`project` names the repo's project by its codename, such as `my-project`. The org only accepts lowercase words joined by hyphens. It's optional on other tiers, but worth setting.
 
 Unlike the security baseline, it fails on how the repo is set up, not on what a pull request adds. A repo admin fixes it under **Settings > Custom properties**, with no commit, then reruns the check.
 
