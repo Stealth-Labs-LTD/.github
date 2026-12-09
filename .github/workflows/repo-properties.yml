@@ -1,0 +1,62 @@
+# Repo properties: the custom properties a repo's tier asks it to set. Required on customer repos' pull requests
+# to the default branch by the `customer-project` org ruleset in Stealth-Labs-LTD. Stealth-Labs-HQ has no customer
+# tier, so nothing there runs it.
+#
+# One check for now, `project`: a customer repo names its project in the `project` property, as the Linear project's
+# slug, the end of the project's URL (my-project-0123456789ab), or as the project's codename if it isn't in Linear.
+# The org checks the format: lowercase words joined by hyphens. Repos of other tiers may set it too, and should.
+#
+# Unlike the security baseline, this fails on how the repo is set up, not on what a pull request adds. A customer repo
+# with no project fails every pull request until a repo admin sets it under Settings > Custom properties. That needs
+# no commit: set it, then rerun the check.
+#
+# It reads the repo's properties with the run's own token, which can always read its repo's metadata, and writes
+# nothing. Like the security baseline, the ruleset runs it from `main`, so a merged change applies to every customer
+# repo's next pull request.
+name: Repo properties
+
+on:
+  pull_request:
+  merge_group:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-properties-${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project:
+    name: project
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: A customer repo names its project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          props=$(gh api "repos/${REPO}/properties/values")
+          value() { jq -r --arg name "$1" '.[] | select(.property_name == $name) | .value // empty' <<<"$props"; }
+          tier=$(value tier)
+          project=$(value project)
+          if [ "$tier" != "customer" ]; then
+            echo "Not a customer repo, so the project property is optional here."
+            exit 0
+          fi
+          if [ -n "$project" ]; then
+            echo "Project: ${project}"
+            exit 0
+          fi
+          {
+            echo "### This customer repo doesn't name its project"
+            echo
+            echo "A repo admin sets the repo's \`project\` custom property under **Settings > Custom properties**:"
+            echo "the Linear project's slug, as the project's URL ends (\`my-project-0123456789ab\`), or the"
+            echo "project's codename if it isn't in Linear. Then rerun this check. No commit is needed."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=No project property::This customer repo doesn't name its project. Set its project custom property under Settings > Custom properties, then rerun this check."
+          exit 1

@@ -40,6 +40,18 @@ It asks one question: **did this pull request make anything worse?** It fails on
 - what to do about "Expected — Waiting for workflow to run";
 - how changes go live: from `main`, so test them from a branch first.
 
+## Required on customer repos: repo-properties.yml
+
+`.github/workflows/repo-properties.yml` checks that a repo has the custom properties its tier asks for. The `customer-project` org ruleset runs it on pull requests to a customer repo's default branch. It has one check for now:
+
+| Check | Fails when |
+|-------|------------|
+| `project` | a customer repo has no `project` custom property |
+
+`project` names the repo's project. Use the Linear project's slug, as the end of the project's URL (`my-project-0123456789ab`). If the project isn't in Linear, use its codename instead. The org only accepts lowercase words joined by hyphens. It's optional on other tiers, but worth setting.
+
+Unlike the security baseline, it fails on how the repo is set up, not on what a pull request adds. A repo admin fixes it under **Settings > Custom properties**, with no commit, then reruns the check.
+
 ## Reusable workflows
 
 These live in `.github/workflows/` and are called via `workflow_call` from each repo's own workflow files.
