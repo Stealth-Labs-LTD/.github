@@ -19,11 +19,13 @@ on:
         type: boolean
         default: false
       allowed_bots:
-        # The Claude action refuses to run for pull requests opened by a bot unless it's listed
-        # here. Ocelot (the ocelot-sl GitHub App, ours) opens pull requests for people across the
-        # org, and those need the same review as anyone else's. List only Apps we own: an allowed
-        # bot isn't checked for write access.
-        description: "Bots whose pull requests are reviewed (comma-separated usernames)"
+        # The Claude action refuses a run that a bot triggered (opened or pushed to the pull
+        # request) unless the bot is listed here. Ocelot (the ocelot-sl GitHub App, ours) opens pull
+        # requests for people across the org, and those need the same review as anyone else's.
+        # List only Apps we own: a bot is never checked for write access. The list is passed to the
+        # action only on runs a bot triggered, because any list switches off the action's auto
+        # permission mode for the whole run, and people's pull requests should keep it.
+        description: "Bot accounts allowed to trigger a review (comma-separated; replaces the default)"
         required: false
         type: string
         default: "ocelot-sl[bot]"
@@ -98,7 +100,7 @@ jobs:
           anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.PR_REVIEW_ANTHROPIC_API_KEY || '' }}
           plugin_marketplaces: "https://github.com/Stealth-Labs-LTD/ai-dev-kit.git"
           plugins: "pr-review@ai-dev-kit"
-          allowed_bots: ${{ inputs.allowed_bots }}
+          allowed_bots: ${{ endsWith(github.actor, '[bot]') && inputs.allowed_bots || '' }}
           prompt: "/pr-review:${{ inputs.persona }} ${{ github.event.pull_request.number }}"
           # The summary is posted as a comment-only review (gh pr review ... --comment), so the bot is
           # listed under Reviewers on every PR. Both flag orders are allowed: with only the
