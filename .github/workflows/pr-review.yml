@@ -94,7 +94,8 @@ jobs:
           fi
           echo "Reviewer billed via: $mode" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - uses: anthropics/claude-code-action@v1
+      - id: claude
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.PR_REVIEW_ANTHROPIC_API_KEY || '' }}
@@ -111,3 +112,34 @@ jobs:
             --model ${{ inputs.model }}
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr review --comment *),Bash(gh pr review * --comment *),Bash(gh pr comment:*)"
             --disallowedTools "Bash(gh pr review *--approve*),Bash(gh pr review *--request-changes*)"
+
+      # The action hides the Claude session's output unless show_full_output is set, and a debug
+      # re-run does not change that. So a failed review said only "result is_error:true", and
+      # nobody could see whether the key, the model or a limit was refused (SL-2807). This prints
+      # the final result line alone, which carries the API's error text. Nothing else from the
+      # session is printed: this repo is public, and its own reviews run through this file.
+      # The text comes from the API or the model, so workflow commands are stopped while it is
+      # printed, in case it contains a line starting with "::".
+      - name: Show why the review failed
+        if: failure() && steps.claude.outcome == 'failure'
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          if [ ! -s "${EXECUTION_FILE:-}" ]; then
+            reason="The action wrote no execution file, so the Claude session never started. The error is in the steps above."
+          else
+            # -s takes both shapes the file can have: one JSON array of messages, or one per line.
+            reason=$(jq -rs '
+              [ .[] | if type == "array" then .[] else . end | select(type == "object" and .type == "result") ]
+              | last
+              | if . == null then "The session ended without a result message, so it stopped before Claude answered."
+                elif .is_error != true then "The Claude session itself ended without an error (\(.subtype)), so another step failed."
+                else ([.result, (.errors // [])[]] | map(select(. != null and . != "") | tostring) | join("\n"))
+                     | if . == "" then "The session reported an error but gave no message." else .[0:2000] end
+                end' "$EXECUTION_FILE" 2>&1) || reason="Could not read the execution file: $reason"
+          fi
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::$token"
+          printf 'Why the review failed:\n%s\n' "$reason"
+          echo "::$token::"
+          printf '### Why the review failed\n\n```\n%s\n```\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
