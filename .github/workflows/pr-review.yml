@@ -3,11 +3,14 @@ name: PR review
 on:
   workflow_call:
     inputs:
+      # The default is the cheapest current model that reviews well: Sonnet 5.5, at half the
+      # price of Opus 5.5 ($2/$10 against $4/$20 per million tokens). Haiku is cheaper still but
+      # is meant for simple tasks. A repo can pin a dearer model if its reviews miss things.
       model:
         description: "Claude model for the review"
         required: false
         type: string
-        default: "claude-opus-5-5"
+        default: "claude-sonnet-5-5"
       persona:
         description: "Review persona (a skill in the pr-review plugin, e.g. stealth-labs)"
         required: false
