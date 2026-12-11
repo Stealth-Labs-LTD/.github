@@ -20,7 +20,6 @@ jobs:
       id-token: write
     uses: ./.github/workflows/pr-review.yml
     with:
-      model: claude-opus-5-5
       persona: stealth-labs
       review_drafts: false
     secrets: inherit
