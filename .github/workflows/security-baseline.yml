@@ -340,6 +340,20 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/zizmor"
           "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --disable-pip-version-check zizmor==1.32.0
+          # Everything must be pinned to a commit, except the shared workflows in this repo, which may
+          # follow a branch so that a change here reaches every caller. They're no less trusted than this
+          # check, which the rulesets already run from `main`, and every change needs a code owner's
+          # approval. ZIZMOR_CONFIG applies this to every zizmor run below and replaces any zizmor.yml
+          # in the repo being checked, so a pull request can't loosen the rules for itself.
+          cat > "$RUNNER_TEMP/zizmor.yml" <<'EOF'
+          rules:
+            unpinned-uses:
+              config:
+                policies:
+                  "Stealth-Labs-LTD/.github/*": ref-pin
+                  "*": hash-pin
+          EOF
+          echo "ZIZMOR_CONFIG=$RUNNER_TEMP/zizmor.yml" >> "$GITHUB_ENV"
           cat > "$RUNNER_TEMP/findings.jq" <<'EOF'
           .[] | select(.determinations.severity == "High") | . as $f
           | ([$f.locations[] | select(.symbolic.kind == "Primary")] + $f.locations)[0] as $l
