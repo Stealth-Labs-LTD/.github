@@ -40,7 +40,7 @@ It compares with the base branch's *current* tip, so a pull request that has fal
 | `secrets` | TruffleHog | The pull request's commits | A live secret, or one it can't confirm is dead | Not covered (see "What it doesn't do") |
 | `code` | Semgrep, default rules (`p/default`), high severity | All code except workflow files | A high-severity finding, such as injection, unsafe deserialisation or shell command execution | High-severity findings |
 | `dependencies` | OSV-Scanner | Every lockfile, on the base and the pull request | A dependency version with a known vulnerability | Vulnerabilities with CVSS 7 or more |
-| `workflows` | zizmor | Workflow and action files the pull request adds or changes | A high-severity GitHub Actions issue, such as script injection, a dangerous trigger, or an action not pinned to a commit | High-severity issues in every workflow and action file |
+| `workflows` | zizmor | Workflow and action files the pull request adds or changes | A high-severity GitHub Actions issue, such as script injection, a dangerous trigger, or an action not pinned to a commit (our own shared workflows may use `@main`) | High-severity issues in every workflow and action file |
 | `infrastructure` | Trivy (config) | Terraform, Dockerfiles, Kubernetes, Helm, CloudFormation, ARM (not Bicep) | A high or critical misconfiguration | High and critical misconfigurations |
 
 A repo with no lockfiles, workflow changes or infrastructure files simply passes the checks that don't apply.
@@ -77,7 +77,7 @@ Suppressions live in the repo's own files, so they're reviewed like any change. 
 |---|---|---|
 | "Expected — Waiting for workflow to run" | The pull request was opened before the rule existed, so the check has never run on it | Click **Update branch**, or push a commit. On Dependabot pull requests, comment `@dependabot rebase` |
 | A check fails on something you didn't touch | It thinks your pull request added it, for example a moved file or a changed lockfile | Check the log. If it's wrong, ask in #engineering-process |
-| `workflows` fails with `unpinned-uses` | A workflow references an action by tag or branch instead of a commit | Pin the action to a commit, with its version in a comment |
+| `workflows` fails with `unpinned-uses` | A workflow references an action by tag or branch instead of a commit | Pin the action to a commit, with its version in a comment. Shared workflows from `Stealth-Labs-LTD/.github` are exempt: use `@main` to get changes automatically, or a commit to choose when you take them |
 
 ## What it doesn't do
 
@@ -91,6 +91,7 @@ Suppressions live in the repo's own files, so they're reviewed like any change. 
   - Pinning the rulesets to a commit was tried and dropped. With a pin, every pull request whose check ran on an older commit was blocked until it was updated, and rerunning didn't help.
 - **Test before merging.** Call the workflow from a branch in a test repo (see below), including a pull request that should fail. A broken change blocks pull requests in every repo at once.
 - **Pin everything inside it.** Every action is pinned to a commit, with its version in a comment. The Semgrep image is pinned by digest, and tools are pinned by version (zizmor, Trivy, and the scanners' own images). Tags can be moved: in March 2026, 76 of the 77 trivy-action tags were hijacked to steal CI secrets (CVE-2026-33634).
+- **Our own shared workflows are exempt from pinning.** Repos can call `Stealth-Labs-LTD/.github` workflows at `@main`, so a change here reaches them without a pull request in each repo. The exception is in the zizmor config the `workflows` job writes. That config replaces any `zizmor.yml` in the repo being checked, so suppress a finding with an inline comment instead.
 - **Keep it in step with `security-scans.yml`:** same tools, versions and rules, so a pull request that passes here isn't judged by a different rule at release.
 
 **Trying it in a repo, or testing a change from a branch:**
